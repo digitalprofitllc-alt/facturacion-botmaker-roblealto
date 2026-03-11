@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Botmaker · Granja Roblealto</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #060a12; --card: #0d1421; --border: #1a2640;
+    --cyan: #00f5d4; --orange: #ff5e1a; --violet: #b36fff;
+    --yellow: #fbbf24; --text: #dce8f5; --muted: #4a6280;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'IBM Plex Mono', monospace; padding: 32px 28px; min-height: 100vh; }
+  header { margin-bottom: 28px; }
+  .tag { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  h1 { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800; letter-spacing: -1px; }
+  h1 span { color: var(--cyan); }
+  .subtitle { color: var(--muted); font-size: 11px; margin-top: 4px; }
+  .month-selector { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+  .month-btn { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 20px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 1px; cursor: pointer; transition: all 0.2s; text-transform: uppercase; }
+  .month-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  .month-btn.active { background: rgba(0,245,212,0.1); border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 14px rgba(0,245,212,0.15); }
+  .month-btn.all.active { background: rgba(179,111,255,0.1); border-color: var(--violet); color: var(--violet); box-shadow: 0 0 14px rgba(179,111,255,0.15); }
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-bottom: 24px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; position: relative; overflow: hidden; }
+  .kpi::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+  .kpi.c1::before { background: var(--cyan); } .kpi.c2::before { background: var(--orange); }
+  .kpi.c3::before { background: var(--yellow); } .kpi.c4::before { background: var(--violet); }
+  .kpi.c5::before { background: #22d3a5; } .kpi.c6::before { background: var(--border); }
+  .kpi-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+  .kpi-value { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; }
+  .kpi.c1 .kpi-value { color: var(--cyan); } .kpi.c2 .kpi-value { color: var(--orange); }
+  .kpi.c3 .kpi-value { color: var(--yellow); } .kpi.c4 .kpi-value { color: var(--violet); }
+  .kpi.c5 .kpi-value { color: #22d3a5; }
+  .kpi-delta { font-size: 10px; margin-top: 4px; color: var(--muted); }
+  .delta-neg { color: var(--orange); } .delta-pos { color: #22d3a5; }
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px; }
+  .chart-card.wide { grid-column: 1 / -1; }
+  .chart-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+  .chart-sub { font-size: 10px; color: var(--muted); letter-spacing: 1px; }
+  canvas { max-height: 240px; }
+  .iva-toggle { display: flex; gap: 6px; }
+  .iva-btn { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 14px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 1px; cursor: pointer; transition: all 0.15s; text-transform: uppercase; }
+  .iva-btn.con.active { background: rgba(255,94,26,0.12); border-color: var(--orange); color: var(--orange); }
+  .iva-btn.sin.active { background: rgba(251,191,36,0.12); border-color: var(--yellow); color: var(--yellow); }
+  .iva-btn.both.active { background: rgba(179,111,255,0.12); border-color: var(--violet); color: var(--violet); }
+  #tabla-desglose th { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); padding: 10px 14px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  #tabla-desglose th:first-child { text-align: left; }
+  #tabla-desglose td { padding: 11px 14px; text-align: right; font-size: 12px; border-bottom: 1px solid rgba(26,38,64,0.6); white-space: nowrap; color: var(--text); }
+  #tabla-desglose td:first-child { text-align: left; color: var(--muted); }
+  #tabla-desglose tr:hover td { background: rgba(0,245,212,0.03); }
+  #tabla-desglose .row-section td { background: rgba(0,245,212,0.05); color: var(--cyan); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 8px 14px; border-bottom: 1px solid var(--border); }
+  #tabla-desglose .row-total td { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--text); font-size: 13px; border-top: 2px solid var(--border); border-bottom: none; padding: 14px; }
+  #tabla-desglose .row-iva td { color: var(--yellow); font-size: 11px; }
+  #tabla-desglose .row-gran-total td { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 15px; color: var(--orange); border-top: 2px solid var(--orange); padding: 14px; }
+  @media (max-width:1100px) { .kpis{grid-template-columns:repeat(3,1fr)} }
+  @media (max-width:900px) { .charts-grid{grid-template-columns:1fr} .chart-card.wide{grid-column:1} }
+  @media (max-width:560px) { .kpis{grid-template-columns:1fr 1fr} }
+</style>
+</head>
+<body>
+<header>
+  <div class="tag"><span class="dot"></span> Botmaker · Granja Roblealto · Reporte de uso</div>
+  <h1>Panel de <span>Facturación</span></h1>
+  <p class="subtitle" id="periodoLabel">Nov 2025 — Feb 2026</p>
+</header>
+<div class="month-selector">
+  <button class="month-btn all active" onclick="selectMes(-1)">Todos los meses</button>
+  <button class="month-btn" onclick="selectMes(0)">Nov 2025</button>
+  <button class="month-btn" onclick="selectMes(1)">Dic 2025</button>
+  <button class="month-btn" onclick="selectMes(2)">Ene 2026</button>
+  <button class="month-btn" onclick="selectMes(3)">Feb 2026</button>
+</div>
+<div class="kpis">
+  <div class="kpi c1"><div class="kpi-label" id="label-conv">Conversaciones</div><div class="kpi-value" id="val-conv">—</div><div class="kpi-delta" id="delta-conv"></div></div>
+  <div class="kpi c2"><div class="kpi-label" id="label-fact">Facturación con IVA</div><div class="kpi-value" id="val-fact">—</div><div class="kpi-delta" id="delta-fact"></div></div>
+  <div class="kpi c3"><div class="kpi-label" id="label-siva">Facturación sin IVA</div><div class="kpi-value" id="val-siva">—</div><div class="kpi-delta" id="delta-siva"></div></div>
+  <div class="kpi c4"><div class="kpi-label">IVA del período</div><div class="kpi-value" id="val-iva">—</div><div class="kpi-delta">13%</div></div>
+  <div class="kpi c5"><div class="kpi-label">Costo / Conversación</div><div class="kpi-value" id="val-costo">—</div><div class="kpi-delta" id="delta-costo"></div></div>
+  <div class="kpi c6">
+    <div class="kpi-label">Estado Factura</div>
+    <div class="kpi-value" id="val-estado" style="color:var(--muted)">—</div>
+    <div class="kpi-delta" id="delta-estado">seleccione un mes</div>
+  </div>
+</div>
+<div class="charts-grid">
+  <div class="chart-card wide">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+      <div><div class="chart-title">Conversaciones vs Facturación</div><div class="chart-sub">VOLUMEN MENSUAL · COMPARATIVA CON Y SIN IVA</div></div>
+      <div class="iva-toggle">
+        <button class="iva-btn con active" id="btn-civa" onclick="toggleIva('con')">Con IVA</button>
+        <button class="iva-btn sin" id="btn-siva" onclick="toggleIva('sin')">Sin IVA</button>
+        <button class="iva-btn both" id="btn-ambos" onclick="toggleIva('ambos')">Ambos</button>
+      </div>
+    </div>
+    <canvas id="chart1"></canvas>
+  </div>
+  <div class="chart-card"><div class="chart-title">Origen de Conversaciones</div><div class="chart-sub" style="margin-bottom:16px">MARKETING VS SERVICIO POR MES</div><canvas id="chart2"></canvas></div>
+  <div class="chart-card"><div class="chart-title">Costo por Conversación</div><div class="chart-sub" style="margin-bottom:16px">EFICIENCIA MENSUAL EN USD</div><canvas id="chart3"></canvas></div>
+  <div class="chart-card wide"><div class="chart-title">Mensajes Meta (WhatsApp)</div><div class="chart-sub" style="margin-bottom:16px">ENVIADOS · ENTREGADOS · RECIBIDOS POR MES</div><canvas id="chart4"></canvas></div>
+</div>
+<div class="chart-card wide" style="margin-top:20px;">
+  <div style="margin-bottom:18px;"><div class="chart-title">Desglose de Precios</div><div class="chart-sub">DETALLE COMPLETO DE FACTURACIÓN POR CONCEPTO</div></div>
+  <div style="overflow-x:auto;">
+    <table id="tabla-desglose" style="width:100%;border-collapse:collapse;font-size:12px;">
+      <thead id="tabla-head"></thead><tbody id="tabla-body"></tbody><tfoot id="tabla-foot"></tfoot>
+    </table>
+  </div>
+</div>
+<script>
+  const allData = [
+    { mes:'Nov 2025', conversaciones:2788, conIva:732.04,  sinIva:647.82,  iva:84.22,  marketing:923,  servicio:2336, costoPorConv:0.263, enviados:8410,  entregados:8410,  recibidos:8245,  estado:'Pagada'   },
+    { mes:'Dic 2025', conversaciones:6826, conIva:1508.75, sinIva:1335.18, iva:173.57, marketing:3552, servicio:4575, costoPorConv:0.221, enviados:16062, entregados:16053, recibidos:15659, estado:'Pagada'   },
+    { mes:'Ene 2026', conversaciones:7703, conIva:1686.00, sinIva:1492.03, iva:193.96, marketing:4406, servicio:4535, costoPorConv:0.219, enviados:17101, entregados:17100, recibidos:15567, estado:'Pendiente' },
+    { mes:'Feb 2026', conversaciones:6806, conIva:1473.91, sinIva:1304.35, iva:169.56, marketing:3419, servicio:4507, costoPorConv:0.217, enviados:15665, entregados:15666, recibidos:15129, estado:'Pendiente' },
+  ];
+  const desglose = [
+    { mes:'Nov 2025', mensualidad:450, mkt_cant:923,  mkt_adm:112.9752,  svc_cant:2336, svc_adm:68.986752,  orig_adm:181.961952, ia_modelo:'GPT-4.1 Mini',             ia_cant:'25.1M', ia_adm:15.86,    ia_bonif:'5M token',             sinIva:647.82,  iva:84.22,  conIva:732.04  },
+    { mes:'Dic 2025', mensualidad:450, mkt_cant:3552, mkt_adm:434.7648,  svc_cant:4575, svc_adm:135.1089,   orig_adm:569.8737,   ia_modelo:'GPT-4.1 Mini / GPT-5 Nano', ia_cant:'17.3M', ia_adm:18.19968, ia_bonif:'5M token',             sinIva:1335.18, iva:173.57, conIva:1508.75 },
+    { mes:'Ene 2026', mensualidad:450, mkt_cant:4406, mkt_adm:539.2944,  svc_cant:4535, svc_adm:133.92762,  orig_adm:673.22202,  ia_modelo:'GPT-4.1 Mini',             ia_cant:'3.05M', ia_adm:0,        ia_bonif:'5M token (bonificado)', sinIva:1492.03, iva:193.96, conIva:1686.00 },
+    { mes:'Feb 2026', mensualidad:450, mkt_cant:3419, mkt_adm:418.4856,  svc_cant:4507, svc_adm:133.100724, orig_adm:551.586324, ia_modelo:'GPT-4.1 Mini',             ia_cant:'2.66M', ia_adm:0,        ia_bonif:'5M token (bonificado)', sinIva:1304.35, iva:169.56, conIva:1473.91 },
+  ];
+  Chart.defaults.color='#4a6280'; Chart.defaults.font.family="'IBM Plex Mono', monospace"; Chart.defaults.font.size=11;
+  const gc='#1a2640';
+  const tip={backgroundColor:'#0d1421',borderColor:'#1a2640',borderWidth:1,titleColor:'#00f5d4',bodyColor:'#dce8f5',padding:12};
+  let ivaMode='con';
+  const chart1=new Chart(document.getElementById('chart1'),{type:'bar',data:{labels:[],datasets:[
+    {label:'Conversaciones',data:[],backgroundColor:[],borderColor:'#00f5d4',borderWidth:2,borderRadius:6,yAxisID:'yLeft'},
+    {label:'Con IVA ($)',data:[],type:'line',borderColor:'#ff5e1a',backgroundColor:'rgba(255,94,26,0.08)',borderWidth:2.5,pointBackgroundColor:[],pointRadius:5,tension:0.3,fill:true,yAxisID:'yRight'},
+    {label:'Sin IVA ($)',data:[],type:'line',borderColor:'#fbbf24',backgroundColor:'rgba(251,191,36,0.06)',borderWidth:2.5,pointBackgroundColor:[],pointRadius:5,tension:0.3,fill:false,yAxisID:'yRight',borderDash:[5,4]},
+  ]},options:{responsive:true,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:'#dce8f5',boxWidth:12,padding:20}},tooltip:tip},
+  scales:{yLeft:{type:'linear',position:'left',grid:{color:gc},ticks:{callback:v=>v.toLocaleString('es')}},yRight:{type:'linear',position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>'$'+v.toFixed(0)}},x:{grid:{color:gc}}}}});
+  const chart2=new Chart(document.getElementById('chart2'),{type:'bar',data:{labels:[],datasets:[{label:'Marketing',data:[],backgroundColor:[],stack:'c'},{label:'Servicio',data:[],backgroundColor:[],stack:'c'}]},
+  options:{responsive:true,plugins:{legend:{labels:{color:'#dce8f5',boxWidth:12,padding:16}},tooltip:tip},scales:{x:{grid:{color:gc},stacked:true},y:{grid:{color:gc},stacked:true,ticks:{callback:v=>v.toLocaleString('es')}}}}});
+  const chart3=new Chart(document.getElementById('chart3'),{type:'line',data:{labels:[],datasets:[{label:'Costo/conversación',data:[],borderColor:'#22d3a5',backgroundColor:'rgba(34,211,165,0.1)',borderWidth:2.5,pointBackgroundColor:[],pointRadius:6,tension:0.3,fill:true}]},
+  options:{responsive:true,plugins:{legend:{labels:{color:'#dce8f5',boxWidth:12}},tooltip:{...tip,callbacks:{label:ctx=>' $'+ctx.parsed.y.toFixed(3)}}},scales:{x:{grid:{color:gc}},y:{grid:{color:gc},min:0.20,ticks:{callback:v=>'$'+v.toFixed(3)}}}}});
+  const chart4=new Chart(document.getElementById('chart4'),{type:'bar',data:{labels:[],datasets:[
+    {label:'Enviados',data:[],backgroundColor:[],borderRadius:4},
+    {label:'Entregados',data:[],backgroundColor:[],borderRadius:4},
+    {label:'Recibidos',data:[],backgroundColor:[],borderRadius:4},
+  ]},options:{responsive:true,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:'#dce8f5',boxWidth:12,padding:16}},tooltip:tip},scales:{x:{grid:{color:gc}},y:{grid:{color:gc},ticks:{callback:v=>v.toLocaleString('es')}}}}});
+
+  function fmt(n){return '$'+n.toLocaleString('es',{minimumFractionDigits:0,maximumFractionDigits:0});}
+  function fmtN(n,dec=2){if(n===0)return '<span style="color:var(--muted)">—</span>';return '$'+n.toLocaleString('es',{minimumFractionDigits:dec,maximumFractionDigits:dec});}
+  function fmtInt(n){return n.toLocaleString('es');}
+
+  function updateDashboard(idx){
+    const view=idx===-1?allData:[allData[idx]];
+    document.getElementById('val-conv').textContent=view.reduce((s,d)=>s+d.conversaciones,0).toLocaleString('es');
+    document.getElementById('val-fact').textContent=fmt(view.reduce((s,d)=>s+d.conIva,0));
+    document.getElementById('val-siva').textContent=fmt(view.reduce((s,d)=>s+d.sinIva,0));
+    document.getElementById('val-iva').textContent=fmt(view.reduce((s,d)=>s+d.iva,0));
+    document.getElementById('val-costo').textContent='$'+(view.reduce((s,d)=>s+d.costoPorConv,0)/view.length).toFixed(3);
+    const eEl=document.getElementById('val-estado'), dEl=document.getElementById('delta-estado');
+    if(idx===-1){
+      eEl.textContent='—'; eEl.style.color='var(--muted)';
+      dEl.textContent='seleccione un mes'; dEl.style.color='var(--muted)';
+    } else {
+      const pagada=allData[idx].estado==='Pagada';
+      eEl.textContent=allData[idx].estado;
+      eEl.style.color=pagada?'#22d3a5':'var(--orange)';
+      dEl.textContent=allData[idx].mes;
+      dEl.style.color=pagada?'#22d3a5':'var(--orange)';
+    }
+    if(idx===-1){
+      document.getElementById('periodoLabel').textContent='Nov 2025 — Feb 2026';
+      document.getElementById('label-conv').textContent='Conversaciones (total)';
+      document.getElementById('label-fact').textContent='Facturación con IVA';
+      document.getElementById('label-siva').textContent='Facturación sin IVA';
+      ['delta-conv','delta-fact','delta-siva','delta-costo'].forEach(id=>{const el=document.getElementById(id);el.textContent='4 meses';el.className='kpi-delta';});
+    } else {
+      const d=allData[idx],p=allData[idx-1];
+      document.getElementById('periodoLabel').textContent=d.mes;
+      document.getElementById('label-conv').textContent='Conversaciones · '+d.mes;
+      document.getElementById('label-fact').textContent='Con IVA · '+d.mes;
+      document.getElementById('label-siva').textContent='Sin IVA · '+d.mes;
+      if(p){const setD=(id,c,v)=>{const pct=((c-v)/v*100).toFixed(1);const el=document.getElementById(id);el.textContent=(pct>=0?'▲ ':'▼ ')+Math.abs(pct)+'% vs '+p.mes;el.className='kpi-delta '+(pct>=0?'delta-neg':'delta-pos');};
+        setD('delta-conv',d.conversaciones,p.conversaciones);setD('delta-fact',d.conIva,p.conIva);setD('delta-siva',d.sinIva,p.sinIva);setD('delta-costo',d.costoPorConv,p.costoPorConv);
+      } else ['delta-conv','delta-fact','delta-siva','delta-costo'].forEach(id=>{document.getElementById(id).textContent='primer mes';document.getElementById(id).className='kpi-delta';});
+    }
+    const hi=(i,f,d)=>(idx===-1||i===idx)?f:d;
+    chart1.data.labels=allData.map(d=>d.mes);
+    chart1.data.datasets[0].data=allData.map(d=>d.conversaciones);
+    chart1.data.datasets[0].backgroundColor=allData.map((_,i)=>hi(i,'rgba(0,245,212,0.25)','rgba(0,245,212,0.05)'));
+    chart1.data.datasets[1].data=allData.map(d=>d.conIva);
+    chart1.data.datasets[1].pointBackgroundColor=allData.map((_,i)=>hi(i,'#ff5e1a','rgba(255,94,26,0.15)'));
+    chart1.data.datasets[2].data=allData.map(d=>d.sinIva);
+    chart1.data.datasets[2].pointBackgroundColor=allData.map((_,i)=>hi(i,'#fbbf24','rgba(251,191,36,0.15)'));
+    applyIvaVisibility(); chart1.update();
+    chart2.data.labels=allData.map(d=>d.mes);
+    chart2.data.datasets[0].data=allData.map(d=>d.marketing);
+    chart2.data.datasets[0].backgroundColor=allData.map((_,i)=>hi(i,'rgba(255,94,26,0.85)','rgba(255,94,26,0.12)'));
+    chart2.data.datasets[1].data=allData.map(d=>d.servicio);
+    chart2.data.datasets[1].backgroundColor=allData.map((_,i)=>hi(i,'rgba(179,111,255,0.85)','rgba(179,111,255,0.12)'));
+    chart2.update();
+    chart3.data.labels=allData.map(d=>d.mes);
+    chart3.data.datasets[0].data=allData.map(d=>d.costoPorConv);
+    chart3.data.datasets[0].pointBackgroundColor=allData.map((_,i)=>hi(i,'#22d3a5','rgba(34,211,165,0.2)'));
+    chart3.update();
+    chart4.data.labels=allData.map(d=>d.mes);
+    chart4.data.datasets[0].data=allData.map(d=>d.enviados);
+    chart4.data.datasets[0].backgroundColor=allData.map((_,i)=>hi(i,'rgba(0,245,212,0.8)','rgba(0,245,212,0.1)'));
+    chart4.data.datasets[1].data=allData.map(d=>d.entregados);
+    chart4.data.datasets[1].backgroundColor=allData.map((_,i)=>hi(i,'rgba(179,111,255,0.8)','rgba(179,111,255,0.1)'));
+    chart4.data.datasets[2].data=allData.map(d=>d.recibidos);
+    chart4.data.datasets[2].backgroundColor=allData.map((_,i)=>hi(i,'rgba(251,191,36,0.8)','rgba(251,191,36,0.1)'));
+    chart4.update();
+  }
+  function applyIvaVisibility(){chart1.data.datasets[1].hidden=(ivaMode==='sin');chart1.data.datasets[2].hidden=(ivaMode==='con');}
+  function toggleIva(mode){ivaMode=mode;['btn-civa','btn-siva','btn-ambos'].forEach(id=>document.getElementById(id).classList.remove('active'));document.getElementById({con:'btn-civa',sin:'btn-siva',ambos:'btn-ambos'}[mode]).classList.add('active');applyIvaVisibility();chart1.update();}
+  function renderTabla(idx){
+    const view=idx===-1?desglose:[desglose[idx]];const meses=view.map(d=>d.mes);const isMulti=view.length>1;
+    const head=document.getElementById('tabla-head'),body=document.getElementById('tabla-body'),foot=document.getElementById('tabla-foot');
+    let thRow='<tr><th>Concepto</th>';meses.forEach(m=>thRow+=`<th>${m}</th>`);if(isMulti)thRow+='<th style="color:var(--cyan)">Total</th>';thRow+='</tr>';head.innerHTML=thRow;
+    const sum=key=>view.reduce((s,d)=>s+(d[key]||0),0);const rows=[];
+    const section=label=>`<tr class="row-section"><td colspan="${meses.length+1+(isMulti?1:0)}">${label}</td></tr>`;
+    const row=(label,key,f=fmtN)=>{let r=`<tr><td>${label}</td>`;view.forEach(d=>r+=`<td>${f(d[key]||0)}</td>`);if(isMulti)r+=`<td style="color:var(--cyan)">${f(sum(key))}</td>`;r+='</tr>';return r;};
+    const rowCustom=(label,vals,total,cls='')=>{let r=`<tr class="${cls}"><td>${label}</td>`;vals.forEach(v=>r+=`<td>${v}</td>`);if(isMulti)r+=`<td style="color:var(--cyan)">${total}</td>`;r+='</tr>';return r;};
+    rows.push(section('📦 Plan Base'));
+    rows.push(row('Mensualidad','mensualidad',fmtN));
+    rows.push(rowCustom('Conversaciones incluidas',view.map(()=>'<span style="color:var(--muted)">3,000 conv.</span>'),'<span style="color:var(--muted)">—</span>'));
+    rows.push(rowCustom('IA incluida',view.map(()=>'<span style="color:var(--muted)">5M tokens</span>'),'<span style="color:var(--muted)">—</span>'));
+    rows.push(section('💬 Conversaciones Adicionales'));
+    rows.push(rowCustom('Marketing · cant.',view.map(d=>`<span style="color:var(--orange)">${fmtInt(d.mkt_cant)}</span>`),`<span style="color:var(--orange)">${fmtInt(sum('mkt_cant'))}</span>`));
+    rows.push(row('Marketing · c/ gastos adm.','mkt_adm',fmtN));
+    rows.push(rowCustom('Servicio · cant.',view.map(d=>`<span style="color:var(--violet)">${fmtInt(d.svc_cant)}</span>`),`<span style="color:var(--violet)">${fmtInt(sum('svc_cant'))}</span>`));
+    rows.push(row('Servicio · c/ gastos adm.','svc_adm',fmtN));
+    rows.push(rowCustom('<strong>Origen total (c/ adm.)</strong>',view.map(d=>`<strong>${fmtN(d.orig_adm)}</strong>`),`<strong style="color:var(--cyan)">${fmtN(sum('orig_adm'))}</strong>`));
+    rows.push(section('🤖 IA Generativa'));
+    rows.push(rowCustom('Modelo',view.map(d=>`<span style="color:var(--muted);font-size:11px">${d.ia_modelo}</span>`),'<span style="color:var(--muted)">—</span>'));
+    rows.push(rowCustom('Tokens usados',view.map(d=>`<span style="color:var(--muted)">${d.ia_cant}</span>`),'<span style="color:var(--muted)">—</span>'));
+    rows.push(row('Costo IA','ia_adm',fmtN));
+    rows.push(rowCustom('Bonificación',view.map(d=>`<span style="color:#22d3a5;font-size:11px">${d.ia_bonif}</span>`),'<span style="color:#22d3a5">—</span>'));
+    rows.push(rowCustom('<strong>Total sin IVA</strong>',view.map(d=>`<strong>${fmtN(d.sinIva)}</strong>`),`<strong style="color:var(--cyan)">${fmtN(sum('sinIva'))}</strong>`,'row-total'));
+    rows.push(rowCustom('IVA (13%)',view.map(d=>`${fmtN(d.iva)}`),`${fmtN(sum('iva'))}`,'row-iva'));
+    rows.push(rowCustom('<strong>TOTAL CON IVA</strong>',view.map(d=>`<strong>${fmtN(d.conIva)}</strong>`),`<strong>${fmtN(sum('conIva'))}</strong>`,'row-gran-total'));
+    body.innerHTML=rows.join('');foot.innerHTML='';
+  }
+  function selectMes(idx){
+    document.querySelectorAll('.month-btn').forEach((btn,i)=>{btn.classList.remove('active');if(i===idx+1)btn.classList.add('active');});
+    updateDashboard(idx);renderTabla(idx);
+  }
+  updateDashboard(-1);renderTabla(-1);
+</script>
+</body>
+</html>
